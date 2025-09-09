@@ -1,0 +1,631 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bürgermeister am Strom - Heimfall-Simulator</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #333;
+        }
+        
+        .game-container {
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.2);
+            max-width: 800px;
+            width: 90%;
+            overflow: hidden;
+        }
+        
+        .header {
+            background: linear-gradient(45deg, #0d4377 0%, #14a085 100%);
+            color: white;
+            padding: 20px;
+            text-align: center;
+        }
+        
+        .header h1 {
+            font-size: 2.2em;
+            margin-bottom: 5px;
+        }
+        
+        .header p {
+            font-size: 1.1em;
+            opacity: 0.9;
+        }
+        
+        .game-content {
+            padding: 30px;
+        }
+        
+        .status-bar {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 15px;
+            margin-bottom: 30px;
+        }
+        
+        .status-item {
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 10px;
+            text-align: center;
+            border-left: 4px solid #14a085;
+        }
+        
+        .status-value {
+            font-size: 1.8em;
+            font-weight: bold;
+            color: #0d4377;
+        }
+        
+        .status-label {
+            font-size: 0.9em;
+            color: #666;
+            margin-top: 5px;
+        }
+        
+        .scenario {
+            background: #f8f9fa;
+            padding: 25px;
+            border-radius: 15px;
+            margin-bottom: 25px;
+            border-left: 5px solid #ffc107;
+        }
+        
+        .scenario h3 {
+            color: #0d4377;
+            margin-bottom: 15px;
+            font-size: 1.3em;
+        }
+        
+        .scenario p {
+            line-height: 1.6;
+            margin-bottom: 15px;
+        }
+        
+        .choices {
+            display: grid;
+            gap: 15px;
+            margin-top: 20px;
+        }
+        
+        .choice-btn {
+            background: white;
+            border: 2px solid #14a085;
+            padding: 20px;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-align: left;
+        }
+        
+        .choice-btn:hover {
+            background: #14a085;
+            color: white;
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(20, 160, 133, 0.3);
+        }
+        
+        .choice-title {
+            font-weight: bold;
+            margin-bottom: 8px;
+            font-size: 1.1em;
+        }
+        
+        .choice-effects {
+            font-size: 0.9em;
+            opacity: 0.8;
+        }
+        
+        .result {
+            background: #e8f5e8;
+            padding: 20px;
+            border-radius: 10px;
+            margin-top: 20px;
+            border-left: 5px solid #28a745;
+            display: none;
+        }
+        
+        .result.show {
+            display: block;
+            animation: slideIn 0.5s ease;
+        }
+        
+        @keyframes slideIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        .next-btn {
+            background: #0d4377;
+            color: white;
+            border: none;
+            padding: 15px 30px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 1.1em;
+            margin-top: 15px;
+            transition: background 0.3s ease;
+        }
+        
+        .next-btn:hover {
+            background: #1e3c72;
+        }
+        
+        .info-box {
+            background: #e3f2fd;
+            padding: 15px;
+            border-radius: 8px;
+            margin-top: 15px;
+            border-left: 4px solid #2196f3;
+        }
+        
+        .danger {
+            color: #dc3545;
+        }
+        
+        .success {
+            color: #28a745;
+        }
+        
+        .warning {
+            color: #ffc107;
+        }
+    </style>
+</head>
+<body>
+    <div class="game-container">
+        <div class="header">
+            <h1>⚡ Bürgermeister am Strom</h1>
+            <p>Heimfall-Simulator für Graubündner Gemeinden</p>
+        </div>
+        
+        <div class="game-content">
+            <div class="status-bar">
+                <div class="status-item">
+                    <div class="status-value" id="budget">2.8 Mio.</div>
+                    <div class="status-label">Gemeindekasse CHF</div>
+                </div>
+                <div class="status-item">
+                    <div class="status-value" id="jobs">45</div>
+                    <div class="status-label">Arbeitsplätze</div>
+                </div>
+                <div class="status-item">
+                    <div class="status-value" id="satisfaction">78%</div>
+                    <div class="status-label">Bürgerzufriedenheit</div>
+                </div>
+                <div class="status-item">
+                    <div class="status-value" id="year">2024</div>
+                    <div class="status-label">Jahr</div>
+                </div>
+            </div>
+            
+            <div class="scenario">
+                <h3>📍 Willkommen in Bergün/Bravuogn</h3>
+                <p><strong>Ihre Situation:</strong> Sie sind Gemeindepräsident von Bergün mit 520 Einwohnern. Das lokale Kraftwerk Bergün produziert jährlich 85 GWh Strom. Die Konzession läuft 2035 aus - in 11 Jahren.</p>
+                
+                <p>Heute erhalten Sie 180'000 CHF Wasserzinsen jährlich. Das sind 6% Ihres Gemeindehaushalts. Das Kraftwerk beschäftigt 8 Personen direkt und sichert weitere Arbeitsplätze in der Region.</p>
+                
+                <p><strong>Aktueller Konflikt:</strong> Die Axpo möchte die Konzession erneuern und bietet als "Heimfallverzichtsentschädigung" eine Einmalzahlung von 15 Millionen CHF. Gleichzeitig drängt der Kanton auf eine gemeinsame Strategie mit 60% öffentlicher Beteiligung.</p>
+                
+                <div class="info-box">
+                    <strong>💡 Hintergrund:</strong> Beim Heimfall fallen 75% der Anlagen unentgeltlich an Gemeinde und Kanton. Der Restwert beträgt geschätzt 35 Millionen CHF.
+                </div>
+            </div>
+            
+            <div class="scenario">
+                <h3>🎯 Ihre erste Entscheidung</h3>
+                <p>Der Gemeinderat versammelt sich zur Strategiesitzung. Drei Optionen stehen zur Diskussion:</p>
+                
+                <div class="choices">
+                    <div class="choice-btn" onclick="makeChoice('status-quo')">
+                        <div class="choice-title">🔄 Status Quo beibehalten</div>
+                        <div class="choice-effects">
+                            + 15 Mio. CHF sofort<br>
+                            + Kein Risiko<br>
+                            - Langfristig weniger Einfluss<br>
+                            - Wasserzinsen bleiben gleich
+                        </div>
+                    </div>
+                    
+                    <div class="choice-btn" onclick="makeChoice('partnership')">
+                        <div class="choice-title">🤝 Partnerschaft mit Kanton (60% öffentlich)</div>
+                        <div class="choice-effects">
+                            + Mehr Mitbestimmung<br>
+                            + Höhere langfristige Erträge<br>
+                            + Regionale Wertschöpfung<br>
+                            - 5 Mio. CHF Investition nötig
+                        </div>
+                    </div>
+                    
+                    <div class="choice-btn" onclick="makeChoice('full-control')">
+                        <div class="choice-title">🏛️ Komplette Übernahme (100% öffentlich)</div>
+                        <div class="choice-effects">
+                            + Maximale Kontrolle<br>
+                            + Alle Gewinne für die Gemeinde<br>
+                            - 15 Mio. CHF Investition<br>
+                            - Hohes Marktrisiko
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="result" id="result">
+                <h3 id="result-title"></h3>
+                <p id="result-text"></p>
+                <div id="result-effects"></div>
+                <button class="next-btn" onclick="nextRound()">Weiter zur nächsten Runde ➡️</button>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        let gameState = {
+            budget: 2.8,
+            jobs: 45,
+            satisfaction: 78,
+            year: 2024,
+            choice: null
+        };
+        
+        function updateDisplay() {
+            document.getElementById('budget').textContent = gameState.budget.toFixed(1) + ' Mio.';
+            document.getElementById('jobs').textContent = gameState.jobs;
+            document.getElementById('satisfaction').textContent = gameState.satisfaction + '%';
+            document.getElementById('year').textContent = gameState.year;
+        }
+        
+        function makeChoice(choice) {
+            gameState.choice = choice;
+            
+            let resultTitle, resultText, resultEffects;
+            
+            switch(choice) {
+                case 'status-quo':
+                    resultTitle = '💰 Sicherheit gewählt';
+                    resultText = 'Sie nehmen die 15 Millionen CHF von Axpo an. Die Gemeindekasse ist prall gefüllt, aber langfristig bleiben Sie abhängig von Wasserzinsen und externen Entscheidungen.';
+                    resultEffects = `
+                        <div class="success">+ 15 Mio. CHF Gemeindekasse</div>
+                        <div class="success">+ 15% Bürgerzufriedenheit (Steuern können gesenkt werden)</div>
+                        <div class="warning">= Arbeitsplätze bleiben gleich</div>
+                        <div class="danger">- Langfristig weniger Einnahmen</div>
+                    `;
+                    gameState.budget += 15;
+                    gameState.satisfaction += 15;
+                    break;
+                    
+                case 'partnership':
+                    resultTitle = '🤝 Partnerschaft eingegangen';
+                    resultText = 'Sie schliessen sich der Kantonsstrategie an. Die 5 Millionen Investition ist ein Risiko, aber Sie haben nun 30% Mitsprache bei einem grösseren Kraftwerksportfolio.';
+                    resultEffects = `
+                        <div class="danger">- 5 Mio. CHF Investition</div>
+                        <div class="success">+ 5 neue Arbeitsplätze (Verwaltung)</div>
+                        <div class="success">+ Zugang zu Fachwissen</div>
+                        <div class="warning">+/- Marktrisiko moderat</div>
+                    `;
+                    gameState.budget -= 5;
+                    gameState.jobs += 5;
+                    gameState.satisfaction += 5;
+                    break;
+                    
+                case 'full-control':
+                    resultTitle = '🏛️ Komplette Übernahme gewagt';
+                    resultText = 'Ein mutiger Schritt! Die 15 Millionen belasten die Gemeindekasse stark, aber Sie sind nun Herr über Ihr energiepolitisches Schicksal. Die Bürger sind skeptisch.';
+                    resultEffects = `
+                        <div class="danger">- 15 Mio. CHF Investition</div>
+                        <div class="success">+ 10 neue Arbeitsplätze</div>
+                        <div class="danger">- 10% Bürgerzufriedenheit (Risiko-Sorgen)</div>
+                        <div class="warning">Hohes Marktrisiko für die Zukunft</div>
+                    `;
+                    gameState.budget -= 15;
+                    gameState.jobs += 10;
+                    gameState.satisfaction -= 10;
+                    break;
+            }
+            
+            if (gameState.satisfaction > 100) gameState.satisfaction = 100;
+            if (gameState.satisfaction < 0) gameState.satisfaction = 0;
+            
+            document.getElementById('result-title').textContent = resultTitle;
+            document.getElementById('result-text').textContent = resultText;
+            document.getElementById('result-effects').innerHTML = resultEffects;
+            document.getElementById('result').classList.add('show');
+            
+            updateDisplay();
+        }
+        
+        function nextRound() {
+            gameState.year += 2;
+            
+            if (gameState.year >= 2035) {
+                showFinalResult();
+            } else {
+                showNextScenario();
+            }
+        }
+        
+        function showNextScenario() {
+            if (gameState.year === 2026) {
+                showRound2();
+            } else if (gameState.year === 2028) {
+                showRound3();
+            } else {
+                alert(`Weitere Runden folgen bis 2035...`);
+            }
+        }
+        
+        function showRound2() {
+            document.querySelector('.scenario').innerHTML = `
+                <h3>⚠️ Krisenjahr ${gameState.year}: Der grosse Stromschock</h3>
+                <p><strong>Unerwartete Wendung:</strong> Europa erlebt eine Energiekrise. Die Strompreise explodieren von 8 auf 35 Rp./kWh. Gleichzeitig führt ein Dürresommer zu 30% weniger Wasserkraft-Produktion.</p>
+                
+                <p><strong>Ihre aktuelle Lage nach der ${gameState.choice}-Entscheidung:</strong></p>
+                ${getRound2Context()}
+                
+                <div class="info-box">
+                    <strong>Bürgerdruck:</strong> Die Gemeindeversammlung fordert Antworten. Stromsperren drohen, die Wirtschaft leidet. Was tun Sie?
+                </div>
+            `;
+            
+            document.querySelector('.choices').innerHTML = getRound2Choices();
+            document.getElementById('result').classList.remove('show');
+        }
+        
+        function getRound2Context() {
+            switch(gameState.choice) {
+                case 'status-quo':
+                    return `<p class="warning">Die Axpo gibt die höheren Bezugskosten direkt an die Gemeinde weiter. Ihre Stromkosten steigen um 300%. Die 15 Millionen sind schnell aufgebraucht für Strom-Subventionen.</p>`;
+                case 'partnership':
+                    return `<p class="success">Das Partnerwerk kann dank Speicherseen von den hohen Preisen profitieren. Sie erhalten Dividenden, aber die Produktionsausfälle belasten trotzdem.</p>`;
+                case 'full-control':
+                    return `<p class="success">Jackpot! Als Kraftwerksbesitzer profitieren Sie massiv von den hohen Strompreisen. Trotz weniger Wasser verdienen Sie mehr denn je.</p>`;
+            }
+        }
+        
+        function getRound2Choices() {
+            return `
+                <div class="choice-btn" onclick="makeChoice2('emergency-fund')">
+                    <div class="choice-title">🆘 Notfall-Stromsozialfonds einrichten</div>
+                    <div class="choice-effects">
+                        + Bürger werden entlastet<br>
+                        + Hohe Bürgerzufriedenheit<br>
+                        - 3 Mio. CHF Kosten<br>
+                        - Gemeindeschulden möglich
+                    </div>
+                </div>
+                
+                <div class="choice-btn" onclick="makeChoice2('market-play')">
+                    <div class="choice-title">📈 Marktchancen nutzen</div>
+                    <div class="choice-effects">
+                        + Überschussstrom teuer verkaufen<br>
+                        + Hohe Gewinne möglich<br>
+                        - Bürger leiden unter hohen Preisen<br>
+                        - Reputationsrisiko
+                    </div>
+                </div>
+                
+                <div class="choice-btn" onclick="makeChoice2('regional-pact')">
+                    <div class="choice-title">🤝 Regionaler Energiepakt</div>
+                    <div class="choice-effects">
+                        + Kooperation mit Nachbargemeinden<br>
+                        + Langfristige Versorgungssicherheit<br>
+                        + Positive Medienberichterstattung<br>
+                        - Kompromisse bei Preisgestaltung
+                    </div>
+                </div>
+            `;
+        }
+        
+        function makeChoice2(choice) {
+            let resultTitle, resultText, resultEffects;
+            
+            switch(choice) {
+                case 'emergency-fund':
+                    resultTitle = '🛡️ Soziale Verantwortung übernommen';
+                    resultText = 'Sie richten einen Stromsozialfonds ein. Familien und KMU werden entlastet. Die Gemeinde macht Schulden, aber die Bürger sind dankbar.';
+                    resultEffects = `
+                        <div class="danger">- 3 Mio. CHF (Fonds-Finanzierung)</div>
+                        <div class="success">+ 20% Bürgerzufriedenheit</div>
+                        <div class="success">+ Positive Medienberichte</div>
+                        <div class="warning">- Künftige Zinslast</div>
+                    `;
+                    gameState.budget -= 3;
+                    gameState.satisfaction += 20;
+                    break;
+                    
+                case 'market-play':
+                    resultTitle = '💰 Marktchancen genutzt';
+                    resultText = 'Sie verkaufen Überschussstrom zu Spitzenpreisen. Die Gemeindekasse profitiert massiv, aber Proteste vor dem Gemeindehaus nehmen zu.';
+                    resultEffects = `
+                        <div class="success">+ 8 Mio. CHF (Stromverkauf)</div>
+                        <div class="danger">- 25% Bürgerzufriedenheit</div>
+                        <div class="warning">Kritische Medienberichte</div>
+                        <div class="success">+ Finanzielle Handlungsfreiheit</div>
+                    `;
+                    gameState.budget += 8;
+                    gameState.satisfaction -= 25;
+                    break;
+                    
+                case 'regional-pact':
+                    resultTitle = '🌐 Regionale Solidarität gestärkt';
+                    resultText = 'Gemeinsam mit 5 Nachbargemeinden gründen Sie einen Energieverbund. Moderate Preise, aber langfristige Stabilität für alle.';
+                    resultEffects = `
+                        <div class="success">+ 10% Bürgerzufriedenheit</div>
+                        <div class="success">+ 3 neue Arbeitsplätze (Verwaltung)</div>
+                        <div class="warning">+/- Neutrale Finanzen</div>
+                        <div class="success">+ Regionale Führungsrolle</div>
+                    `;
+                    gameState.satisfaction += 10;
+                    gameState.jobs += 3;
+                    break;
+            }
+            
+            gameState.round2Choice = choice;
+            updateGameState();
+            displayResult(resultTitle, resultText, resultEffects);
+        }
+        
+        function showRound3() {
+            document.querySelector('.scenario').innerHTML = `
+                <h3>🏔️ Jahr ${gameState.year}: Das Marmorera-Dilemma</h3>
+                <p><strong>Historischer Moment:</strong> Der Bund lanciert das "Wasserkraft-Offensive 2030" Programm. 500 Millionen CHF für Ausbauprojekte - aber nur für Gemeinden mit nachhaltigen Strategien.</p>
+                
+                <p><strong>Konkrete Chance:</strong> Ein Investor bietet eine 25 Millionen CHF Erweiterung Ihres Kraftwerks an. Die Produktion würde sich verdoppeln, aber...</p>
+                
+                ${getRound3Context()}
+                
+                <div class="info-box">
+                    <strong>Das Marmorera-Dilemma:</strong> Wie 1950 in Marmorera müssten 3 historische Bauernhäuser dem Projekt weichen. Die Familien sind seit 200 Jahren hier.
+                </div>
+            `;
+            
+            document.querySelector('.choices').innerHTML = getRound3Choices();
+            document.getElementById('result').classList.remove('show');
+        }
+        
+        function getRound3Context() {
+            let context = "<p><strong>Ihre Ausgangslage:</strong> ";
+            
+            if (gameState.satisfaction > 80) {
+                context += "Die Bürger vertrauen Ihnen nach Ihren bisherigen Entscheidungen.";
+            } else if (gameState.satisfaction < 50) {
+                context += "Die Bürger sind skeptisch. Jede weitere umstrittene Entscheidung ist gefährlich.";
+            } else {
+                context += "Die Bürger sind geteilter Meinung über Ihren Kurs.";
+            }
+            
+            context += ` Gemeindekasse: ${gameState.budget.toFixed(1)} Mio. CHF, Arbeitsplätze: ${gameState.jobs}.</p>`;
+            return context;
+        }
+        
+        function getRound3Choices() {
+            return `
+                <div class="choice-btn" onclick="makeChoice3('heritage-protection')">
+                    <div class="choice-title">🏛️ Denkmalschutz vor Profit</div>
+                    <div class="choice-effects">
+                        + Historische Bausubstanz erhalten<br>
+                        + Tourismus-Potenzial nutzen<br>
+                        + Hohe Bürgerzufriedenheit<br>
+                        - Millionen-Chance verpasst
+                    </div>
+                </div>
+                
+                <div class="choice-btn" onclick="makeChoice3('compromise-solution')">
+                    <div class="choice-title">⚖️ Kompromiss-Lösung</div>
+                    <div class="choice-effects">
+                        + 2 Häuser umziehen, 1 Haus bleibt<br>
+                        + 15 Mio. statt 25 Mio. Ausbau<br>
+                        + Entschädigung für betroffene Familien<br>
+                        +/- Moderate Lösung für alle
+                    </div>
+                </div>
+                
+                <div class="choice-btn" onclick="makeChoice3('economic-future')">
+                    <div class="choice-title">🚀 Wirtschaftliche Zukunft sichern</div>
+                    <div class="choice-effects">
+                        + 25 Mio. Ausbau komplett<br>
+                        + 15 neue Arbeitsplätze<br>
+                        + Energieautarkie für Region<br>
+                        - Historisches Erbe verloren
+                        - Massive Proteste möglich
+                    </div>
+                </div>
+            `;
+        }
+        
+        function makeChoice3(choice) {
+            let resultTitle, resultText, resultEffects;
+            
+            switch(choice) {
+                case 'heritage-protection':
+                    resultTitle = '🏛️ Geschichte bewahrt';
+                    resultText = 'Sie lehnen das Projekt ab. Die drei Bauernhäuser bleiben stehen und werden zu einem Tourismusmagnet. Bergün wird als "Gemeinde mit Herz" bekannt.';
+                    resultEffects = `
+                        <div class="success">+ 30% Bürgerzufriedenheit</div>
+                        <div class="success">+ 5 Arbeitsplätze (Tourismus)</div>
+                        <div class="warning">Bund-Förderung verpasst</div>
+                        <div class="success">+ Internationale Anerkennung</div>
+                    `;
+                    gameState.satisfaction += 30;
+                    gameState.jobs += 5;
+                    break;
+                    
+                case 'compromise-solution':
+                    resultTitle = '⚖️ Schweizer Kompromiss gefunden';
+                    resultText = 'Nach monatelangen Verhandlungen einigen Sie sich. Ein Haus bleibt als Denkmal, zwei werden fair entschädigt umgesiedelt. Alle können damit leben.';
+                    resultEffects = `
+                        <div class="success">+ 15 Mio. CHF (reduzierter Ausbau)</div>
+                        <div class="success">+ 8 neue Arbeitsplätze</div>
+                        <div class="success">+ 10% Bürgerzufriedenheit</div>
+                        <div class="danger">- 5 Mio. CHF (Entschädigungen)</div>
+                    `;
+                    gameState.budget += 10; // 15 Mio Ausbau minus 5 Mio Entschädigung
+                    gameState.jobs += 8;
+                    gameState.satisfaction += 10;
+                    break;
+                    
+                case 'economic-future':
+                    resultTitle = '🚀 Mutiger Zukunftsentscheid';
+                    resultText = 'Sie drücken das Projekt durch. Proteste und Medienrummel folgen, aber 2030 ist Bergün energieautark und wirtschaftlich stark wie nie.';
+                    resultEffects = `
+                        <div class="success">+ 25 Mio. CHF (Ausbau-Gewinn)</div>
+                        <div class="success">+ 15 neue Arbeitsplätze</div>
+                        <div class="danger">- 35% Bürgerzufriedenheit</div>
+                        <div class="success">+ Regionale Wirtschaftsführerschaft</div>
+                    `;
+                    gameState.budget += 25;
+                    gameState.jobs += 15;
+                    gameState.satisfaction -= 35;
+                    break;
+            }
+            
+            gameState.round3Choice = choice;
+            updateGameState();
+            displayResult(resultTitle, resultText, resultEffects);
+        }
+        
+        function updateGameState() {
+            if (gameState.satisfaction > 100) gameState.satisfaction = 100;
+            if (gameState.satisfaction < 0) gameState.satisfaction = 0;
+            updateDisplay();
+        }
+        
+        function displayResult(title, text, effects) {
+            document.getElementById('result-title').textContent = title;
+            document.getElementById('result-text').textContent = text;
+            document.getElementById('result-effects').innerHTML = effects;
+            document.getElementById('result').classList.add('show');
+        }
+        
+        function showFinalResult() {
+            let finalText = "Das Jahr 2035 ist erreicht - Zeit für das Fazit Ihrer Amtszeit!\n\n";
+            
+            if (gameState.choice === 'status-quo') {
+                finalText += "Ihre vorsichtige Strategie zahlte sich aus. Die Gemeinde ist schuldenfrei, aber bei neuen Energiepreisen weniger flexibel.";
+            } else if (gameState.choice === 'partnership') {
+                finalText += "Die Partnerschaft trägt Früchte. Bergün profitiert vom Knowhow-Transfer und stabilen Erträgen.";
+            } else {
+                finalText += "Ein riskanter Weg, der sich gelohnt hat. Bergün ist energieautark und ein Vorbild für andere Gemeinden.";
+            }
+            
+            alert(finalText + `\n\nEndstatistik:\nGemeindekasse: ${gameState.budget.toFixed(1)} Mio. CHF\nArbeitsplätze: ${gameState.jobs}\nBürgerzufriedenheit: ${gameState.satisfaction}%`);
+        }
+        
+        updateDisplay();
+    </script>
+</body>
+</html>

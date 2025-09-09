@@ -1,0 +1,534 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Wie gross sind Graubündens Stauseen?</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #2c5aa0 0%, #1e3c72 100%);
+            min-height: 100vh;
+            padding: 20px;
+            color: #333;
+        }
+
+        .game-container {
+            max-width: 600px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            overflow: hidden;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.2);
+        }
+
+        .header {
+            background: linear-gradient(45deg, #0d4377 0%, #14a085 100%);
+            color: white;
+            padding: 25px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 2em;
+            margin-bottom: 8px;
+        }
+
+        .progress {
+            background: rgba(255,255,255,0.2);
+            height: 6px;
+            border-radius: 3px;
+            margin-top: 15px;
+            overflow: hidden;
+        }
+
+        .progress-bar {
+            background: white;
+            height: 100%;
+            border-radius: 3px;
+            transition: width 0.5s ease;
+        }
+
+        .game-area {
+            padding: 30px;
+        }
+
+        .current-question {
+            text-align: center;
+            margin-bottom: 30px;
+            padding: 20px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border-radius: 15px;
+            box-shadow: 0 8px 25px rgba(0,0,0,0.15);
+        }
+
+        .current-question h2 {
+            font-size: 1.8em;
+            margin-bottom: 8px;
+        }
+
+        .current-question p {
+            opacity: 0.9;
+            font-size: 1.1em;
+        }
+
+        .ranking-list {
+            background: #f8f9fa;
+            border-radius: 12px;
+            padding: 25px;
+            border: 2px solid #e9ecef;
+        }
+
+        .list-labels {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 20px;
+            color: #666;
+            font-weight: 600;
+            font-size: 0.9em;
+        }
+
+        .drop-slot {
+            height: 60px;
+            border: 2px dashed #ccc;
+            border-radius: 8px;
+            margin: 8px 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            color: #999;
+            font-size: 0.9em;
+        }
+
+        .drop-slot:hover {
+            border-color: #14a085;
+            background: #f0fffe;
+            color: #14a085;
+            transform: translateY(-1px);
+        }
+
+        .drop-slot.highlight {
+            border-color: #667eea;
+            background: #f0f2ff;
+            color: #667eea;
+            animation: pulse 1s infinite;
+        }
+
+        .lake-item {
+            background: white;
+            border: 2px solid #14a085;
+            border-radius: 8px;
+            padding: 15px 20px;
+            margin: 8px 0;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+            animation: slideIn 0.4s ease;
+        }
+
+        .lake-item.correct {
+            border-color: #28a745;
+            background: #f8fff9;
+            animation: correctFlash 0.6s ease;
+        }
+
+        .lake-item.wrong {
+            border-color: #dc3545;
+            background: #fff5f5;
+            animation: shake 0.5s ease;
+        }
+
+        .lake-name {
+            font-weight: 600;
+            color: #0d4377;
+            font-size: 1.1em;
+        }
+
+        .lake-volume {
+            color: #666;
+            font-weight: 500;
+        }
+
+        .feedback {
+            margin-top: 20px;
+            padding: 20px;
+            border-radius: 10px;
+            font-weight: 600;
+            text-align: center;
+            display: none;
+        }
+
+        .feedback.show {
+            display: block;
+            animation: fadeIn 0.5s ease;
+        }
+
+        .feedback.correct {
+            background: #e8f5e8;
+            border: 2px solid #28a745;
+            color: #155724;
+        }
+
+        .feedback.wrong {
+            background: #f8d7da;
+            border: 2px solid #dc3545;
+            color: #721c24;
+        }
+
+        .next-btn {
+            background: #0d4377;
+            color: white;
+            border: none;
+            padding: 12px 25px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: 600;
+            margin-top: 15px;
+            transition: background 0.3s ease;
+        }
+
+        .next-btn:hover {
+            background: #1e3c72;
+        }
+
+        .final-result {
+            text-align: center;
+            padding: 30px;
+        }
+
+        .final-result h2 {
+            color: #0d4377;
+            margin-bottom: 15px;
+            font-size: 2em;
+        }
+
+        .score {
+            font-size: 1.5em;
+            font-weight: bold;
+            margin: 20px 0;
+        }
+
+        .score.excellent { color: #28a745; }
+        .score.good { color: #ffc107; }
+        .score.poor { color: #dc3545; }
+
+        .instruction {
+            text-align: center;
+            color: #666;
+            margin-bottom: 20px;
+            font-size: 0.95em;
+            font-style: italic;
+        }
+
+        @keyframes slideIn {
+            from { opacity: 0; transform: translateX(-20px); }
+            to { opacity: 1; transform: translateX(0); }
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-5px); }
+            75% { transform: translateX(5px); }
+        }
+
+        @keyframes correctFlash {
+            0% { background: #f8fff9; }
+            50% { background: #d4edda; }
+            100% { background: #f8fff9; }
+        }
+
+        @keyframes pulse {
+            0%, 100% { border-color: #667eea; }
+            50% { border-color: #4f46e5; }
+        }
+
+        @media (max-width: 768px) {
+            .game-container {
+                margin: 10px;
+            }
+            
+            .header h1 {
+                font-size: 1.6em;
+            }
+            
+            .current-question h2 {
+                font-size: 1.5em;
+            }
+            
+            .lake-item {
+                flex-direction: column;
+                text-align: center;
+                gap: 5px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="game-container">
+        <div class="header">
+            <h1>🏔️ Wie gross sind Graubündens Stauseen?</h1>
+            <p>Ordnen Sie die Stauseen der Grösse nach</p>
+            <div class="progress">
+                <div class="progress-bar" id="progressBar" style="width: 0%"></div>
+            </div>
+        </div>
+
+        <div class="game-area" id="gameArea">
+            <div class="current-question" id="currentQuestion">
+                <h2 id="lakeName">Lago di Livigno</h2>
+                <p>Wo gehört dieser Stausee hin?</p>
+            </div>
+
+            <div class="instruction">
+                Klicken Sie auf ein leeres Feld, um den Stausee zu platzieren
+            </div>
+
+            <div class="ranking-list">
+                <div class="list-labels">
+                    <span>GRÖSSERE STAUSEEN ↑</span>
+                    <span>↓ KLEINERE STAUSEEN</span>
+                </div>
+                
+                <div id="rankingArea">
+                    <!-- Hier werden die Drop-Slots und Stauseen dynamisch eingefügt -->
+                </div>
+            </div>
+
+            <div class="feedback" id="feedback">
+                <div id="feedbackText"></div>
+                <button class="next-btn" id="nextBtn" onclick="nextLake()">Weiter</button>
+            </div>
+        </div>
+
+        <div class="final-result" id="finalResult" style="display: none;">
+            <h2>🎯 Endergebnis</h2>
+            <div class="score" id="finalScore"></div>
+            <p id="finalMessage"></p>
+            <button class="next-btn" onclick="restartGame()">Nochmals spielen</button>
+        </div>
+    </div>
+
+    <script>
+        // Stausee-Daten sortiert nach Volumen (grösster zuerst)
+        const lakes = [
+            { name: "Lago di Lei", volume: 200.0, fact: "Grösster Stausee Graubündens" },
+            { name: "Lago di Livigno", volume: 164.6, fact: "Italienisch-schweizerischer Grenzsee" },
+            { name: "Lago di Poschiavo", volume: 111.0, fact: "Wichtiger Speicher im Puschlav" },
+            { name: "Zervreilasee", volume: 100.5, fact: "Höchster grosser Stausee in Vals" },
+            { name: "Albignasee", volume: 70.0, fact: "Auf 2163 m ü. M. gelegen" },
+            { name: "Lai da Sontga Maria", volume: 67.3, fact: "Mustérsee im Val Müstair" }
+        ];
+
+        let gameState = {
+            currentLakeIndex: 1, // Starten mit zweitem See
+            sortedLakes: [lakes[0]], // Lago di Lei als Startsee
+            score: 0,
+            totalQuestions: lakes.length - 1,
+            waitingForClick: true
+        };
+
+        function initGame() {
+            gameState = {
+                currentLakeIndex: 1,
+                sortedLakes: [lakes[0]], // Lago di Lei als Referenz
+                score: 0,
+                totalQuestions: lakes.length - 1,
+                waitingForClick: true
+            };
+            
+            updateDisplay();
+            showCurrentLake();
+        }
+
+        function updateDisplay() {
+            // Progress Bar
+            const progress = (gameState.currentLakeIndex - 1) / gameState.totalQuestions * 100;
+            document.getElementById('progressBar').style.width = progress + '%';
+            
+            // Ranking Area aufbauen
+            const rankingArea = document.getElementById('rankingArea');
+            rankingArea.innerHTML = '';
+            
+            // Drop-Slot am Anfang (für grösseren See)
+            if (gameState.waitingForClick) {
+                const topSlot = createDropSlot(0);
+                rankingArea.appendChild(topSlot);
+            }
+            
+            // Alle bereits platzierten Seen
+            gameState.sortedLakes.forEach((lake, index) => {
+                const lakeElement = createLakeElement(lake);
+                rankingArea.appendChild(lakeElement);
+                
+                // Drop-Slot nach jedem See (außer dem letzten, wenn wir warten)
+                if (gameState.waitingForClick && index < gameState.sortedLakes.length) {
+                    const slot = createDropSlot(index + 1);
+                    rankingArea.appendChild(slot);
+                }
+            });
+        }
+
+        function createDropSlot(position) {
+            const slot = document.createElement('div');
+            slot.className = 'drop-slot';
+            slot.textContent = 'Hier platzieren';
+            slot.onclick = () => placeLakeAtPosition(position);
+            return slot;
+        }
+
+        function createLakeElement(lake, isNew = false) {
+            const element = document.createElement('div');
+            element.className = `lake-item${isNew ? ' new' : ''}`;
+            element.innerHTML = `
+                <span class="lake-name">${lake.name}</span>
+                <span class="lake-volume">${lake.volume} Mio. m³</span>
+            `;
+            return element;
+        }
+
+        function showCurrentLake() {
+            if (gameState.currentLakeIndex >= lakes.length) {
+                showFinalResult();
+                return;
+            }
+
+            const currentLake = lakes[gameState.currentLakeIndex];
+            document.getElementById('lakeName').textContent = currentLake.name;
+            
+            gameState.waitingForClick = true;
+            updateDisplay();
+            
+            // Feedback verstecken
+            document.getElementById('feedback').classList.remove('show');
+            
+            // Drop-Slots hervorheben
+            setTimeout(() => {
+                const slots = document.querySelectorAll('.drop-slot');
+                slots.forEach(slot => slot.classList.add('highlight'));
+            }, 500);
+        }
+
+        function placeLakeAtPosition(position) {
+            if (!gameState.waitingForClick) return;
+            
+            gameState.waitingForClick = false;
+            
+            const currentLake = lakes[gameState.currentLakeIndex];
+            const correctPosition = findCorrectPosition(currentLake);
+            const isCorrect = position === correctPosition;
+
+            // See an gewählte Position einfügen
+            gameState.sortedLakes.splice(position, 0, currentLake);
+            
+            // Wenn falsch platziert, an korrekte Position verschieben
+            if (!isCorrect) {
+                // Entfernen von falscher Position
+                gameState.sortedLakes.splice(position, 1);
+                // An korrekte Position einfügen
+                const newCorrectPosition = findCorrectPosition(currentLake, gameState.sortedLakes);
+                gameState.sortedLakes.splice(newCorrectPosition, 0, currentLake);
+            }
+            
+            updateDisplay();
+            showFeedback(isCorrect, currentLake, correctPosition);
+            
+            if (isCorrect) {
+                gameState.score++;
+            }
+
+            // Visuelles Feedback
+            setTimeout(() => {
+                const lakeElements = document.querySelectorAll('.lake-item');
+                const targetIndex = isCorrect ? position : findCorrectPosition(currentLake, gameState.sortedLakes.slice(0, -1));
+                if (lakeElements[targetIndex]) {
+                    lakeElements[targetIndex].classList.add(isCorrect ? 'correct' : 'wrong');
+                }
+            }, 100);
+        }
+
+        function findCorrectPosition(lake, existingLakes = gameState.sortedLakes) {
+            for (let i = 0; i < existingLakes.length; i++) {
+                if (lake.volume > existingLakes[i].volume) {
+                    return i;
+                }
+            }
+            return existingLakes.length;
+        }
+
+        function showFeedback(isCorrect, lake, correctPosition) {
+            const feedback = document.getElementById('feedback');
+            const feedbackText = document.getElementById('feedbackText');
+            
+            if (isCorrect) {
+                feedback.className = 'feedback show correct';
+                feedbackText.innerHTML = `
+                    <strong>✅ Richtig!</strong><br>
+                    ${lake.name} hat ${lake.volume} Mio. m³ und gehört genau an diese Position.<br>
+                    <em>${lake.fact}</em>
+                `;
+            } else {
+                feedback.className = 'feedback show wrong';
+                const positionText = correctPosition === 0 ? 'an die Spitze' : 
+                                   correctPosition === gameState.sortedLakes.length - 1 ? 'ans Ende' : 
+                                   `weiter oben`;
+                feedbackText.innerHTML = `
+                    <strong>❌ Nicht ganz!</strong><br>
+                    ${lake.name} hat ${lake.volume} Mio. m³ und gehört ${positionText}.<br>
+                    <em>${lake.fact}</em>
+                `;
+            }
+        }
+
+        function nextLake() {
+            gameState.currentLakeIndex++;
+            showCurrentLake();
+        }
+
+        function showFinalResult() {
+            document.getElementById('gameArea').style.display = 'none';
+            document.getElementById('finalResult').style.display = 'block';
+            
+            const percentage = Math.round((gameState.score / gameState.totalQuestions) * 100);
+            const scoreElement = document.getElementById('finalScore');
+            const messageElement = document.getElementById('finalMessage');
+            
+            scoreElement.textContent = `${gameState.score} von ${gameState.totalQuestions} richtig (${percentage}%)`;
+            
+            if (percentage >= 80) {
+                scoreElement.className = 'score excellent';
+                messageElement.textContent = 'Ausgezeichnet! Sie kennen sich mit Graubündens Stauseen bestens aus. Diese gewaltigen Wasserspeicher sind das Rückgrat der Schweizer Stromversorgung.';
+            } else if (percentage >= 50) {
+                scoreElement.className = 'score good';
+                messageElement.textContent = 'Nicht schlecht! Die Dimensionen von Stauseen sind schwer zu schätzen. Lesen Sie unsere Wasserkraft-Serie für mehr spannende Fakten.';
+            } else {
+                scoreElement.className = 'score poor';
+                messageElement.textContent = 'Schwieriger als gedacht? Keine Sorge - selbst Experten haben Mühe, Stausee-Grössen zu schätzen. Probieren Sie es nochmals!';
+            }
+        }
+
+        function restartGame() {
+            document.getElementById('gameArea').style.display = 'block';
+            document.getElementById('finalResult').style.display = 'none';
+            initGame();
+        }
+
+        // Spiel starten
+        window.addEventListener('load', initGame);
+    </script>
+</body>
+</html>
